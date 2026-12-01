@@ -25,6 +25,16 @@ There is **no backend yet**. Everything is saved in the browser of the computer 
 
 Phase 2 connects the shared database so every device sees the same live data (see below).
 
+## Timesheet app with logins (multi-user) — `/timesheet/`
+
+A simpler, separate app for project timesheets with real logins: **https://vigneshls.github.io/nscet-ns-spark/timesheet/**
+
+- Admin (NS Spark) creates department HoD logins (username like `HOD-CSE`), creates projects and allots them to HoDs.
+- Each HoD sees only the projects allotted to them and updates the weekly timesheet. The dashboard shows all projects for admin.
+- Admin sees timesheets read-only; **Edit timesheet** enables edits, which are logged and shown to the HoD as "Admin changes".
+- Data is stored in Supabase (schema: `supabase/timesheet/schema.sql`, Edge Function: `supabase/timesheet/functions/admin-users`). The page itself is `public/timesheet/index.html` (Supabase URL and publishable key are set at the top of the script).
+- Change the initial HoD passwords after first login (Account page).
+
 ## Features
 
 - Panels for **NS Spark Admin**, **HoD**, **Faculty**, **Student**, **Secretary / Principal (view only)**.

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NS Spark Timesheet</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2230;--mut:#677085;--line:#e3e6ee;--acc:#3b5bdb;--acc2:#edf0ff;--ok:#2b8a3e;--warn:#e67700;--bad:#c92a2a}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px}
+nav{display:flex;gap:4px;flex:1}
+nav a{padding:6px 12px;border-radius:6px;color:var(--mut);text-decoration:none;font-weight:500}
+nav a.on{background:var(--acc2);color:var(--acc)}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .n{font-size:26px;font-weight:700}.card .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
+.alert{background:#fff4e6;border:1px solid #ffd8a8;color:#7c4a03;border-radius:10px;padding:12px 16px;margin:12px 0}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+tr.link{cursor:pointer}tr.link:hover{background:#fafbff}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:7px;cursor:pointer}
+button:hover{background:#f3f4f8}button:disabled{opacity:.5;cursor:wait}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.p:hover{background:#2f4ac0}
+button.d{color:var(--bad)}button.sm{padding:3px 8px;font-size:12px}
+input,select,textarea{font:inherit;border:1px solid #cfd4e1;border-radius:6px;padding:7px 9px;background:#fff;color:var(--ink);max-width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #bac8ff;border-color:var(--acc)}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f .w{grid-column:1/-1}.f input,.f select,.f textarea{width:100%}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:#ebfbee;color:var(--ok)}.b-warn{background:#fff4e6;color:var(--warn)}.b-bad{background:#fff5f5;color:var(--bad)}.b-n{background:#eef0f5;color:var(--mut)}
+.prog{height:8px;background:#eceff5;border-radius:99px;overflow:hidden;min-width:90px}.prog i{display:block;height:100%;background:var(--acc)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:14px 0 16px;flex-wrap:wrap}
+.tabs a{padding:8px 14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--acc);border-color:var(--acc)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:8px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.chart b{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.ts input[type=number]{width:62px;text-align:right;padding:5px 6px}
+.ts td.adm input{background:#fff4e6;border-color:#f08c00}
+.ts input:disabled{background:#f6f7fb;color:var(--ink);border-color:transparent}
+.alert.info{background:#edf0ff;border-color:#bac8ff;color:var(--ink)}
+.ts input.err{border-color:var(--bad);background:#fff5f5}
+.ts td.we,.ts th.we{background:#fafafa}
+.ts tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.login{max-width:380px;margin:60px auto}
+dialog{border:none;border-radius:12px;padding:20px;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,24,40,.45)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2230;color:#fff;padding:8px 16px;border-radius:8px;display:none;z-index:20;max-width:90vw}
+.mut{color:var(--mut)}code{background:#eef0f5;padding:1px 5px;border-radius:4px}
+@media print{header,.noprint,.tabs,button{display:none!important}body{background:#fff}.box,.card{border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <span class="brand" id="brand"></span>
+  <nav id="nav"></nav>
+  <span id="who" class="mut"></span>
+</div></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ================= CONFIG ================= */
+const SUPABASE_URL = 'https://qckuraitufvvvlodzavu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tRnCkAng3887UExe4J_4Ig_RipQS7-B';   // publishable key: safe to ship in the browser
+const ORG = 'NS Spark';
+const ROLE_HINTS = ['Tower Lead','SME','Lab Tech','Student Intern'];
+const STATUSES = ['Not started','In progress','Done','Blocked'];
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let ME = null;            // signed-in profile
+let HAS_ADMIN = null;
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const monday = d => { const x = new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; };
+const nice = s => s ? parse(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const short = d => d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+const hrs = n => (Math.round(Number(n||0)*100)/100).toString();
+const todayStr = () => fmt(new Date());
+const isAdmin = () => ME && ME.role==='admin';
+const UDOM = '@users.nsspark.local';                     // hidden domain behind usernames like HOD-CSE
+const toEmail = u => { u=String(u).trim(); return u.includes('@') ? u : u.toLowerCase().replace(/\s+/g,'')+UDOM; };
+const disp = e => String(e||'').toLowerCase().endsWith(UDOM) ? String(e).slice(0,-UDOM.length).toUpperCase() : e;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',3500); }
+function must(res){ if(res.error) throw new Error(res.error.message||String(res.error)); return res.data; }
+async function fetchAll(make){ const out=[]; for(let from=0;;from+=1000){ const d=must(await make().range(from,from+999)); out.push(...d); if(d.length<1000) break; } return out; }
+async function admin(body){
+  const {data,error}=await sb.functions.invoke('admin-users',{body});
+  if(error){ let m=error.message; try{ const j=await error.context.json(); if(j.error) m=j.error; }catch(e){} throw new Error(m); }
+  if(data&&data.error) throw new Error(data.error);
+  return data;
+}
+const genPw = () => { const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const a=new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(x=>c[x%c.length]).join(''); };
+function freshness(ts){
+  if(!ts) return '<span class="badge b-n">No entries yet</span>';
+  const d=Math.floor((Date.now()-new Date(ts))/864e5);
+  if(d<=7) return '<span class="badge b-ok">Updated '+(d===0?'today':d+'d ago')+'</span>';
+  if(d<=14) return '<span class="badge b-warn">No update for '+d+'d</span>';
+  return '<span class="badge b-bad">No update for '+d+'d</span>';
+}
+
+/* ================= boot / auth ================= */
+async function boot(){
+  const {data:{session}} = await sb.auth.getSession();
+  ME = null;
+  if(session){
+    const r = await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+    ME = r.data || null;
+    if(!ME){ await sb.auth.signOut(); }
+  }
+  route();
+}
+sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'){ ME=null; route(); } });
+
+async function vLogin(){
+  if(HAS_ADMIN===null){ const r=await sb.rpc('has_admin'); HAS_ADMIN = r.error ? true : !!r.data; }
+  if(!HAS_ADMIN) return `<div class="login box"><h1>First-time setup</h1><p class="sub">Create the NS Spark admin account. This screen appears only once.</p>
+    <form data-form="setup" class="f"><div class="w"><label>Your name</label><input name="name" required></div>
+    <div class="w"><label>Email</label><input type="email" name="email" required></div>
+    <div class="w"><label>Password (min 8 characters)</label><input type="password" name="password" minlength="8" required></div>
+    <div class="w"><button class="p">Create admin account</button></div></form></div>`;
+  return `<div class="login box"><h1>${esc(ORG)} Timesheet</h1><p class="sub">Sign in with the username and password given by the NS Spark admin.</p>
+    <form data-form="login" class="f"><div class="w"><label>Username (admin: email)</label><input name="email" required autofocus autocapitalize="none" autocomplete="username" placeholder="e.g. HOD-CSE"></div>
+    <div class="w"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
+    <div class="w"><button class="p">Sign in</button></div></form></div>`;
+}
+
+/* ================= routing ================= */
+let rt = 0;
+let CUR = null;                  // current project data bundle
+let wk = monday(new Date());
+let EDIT = {};                   // admin edit mode per project id (resets on leaving the project)
+async function route(){
+  const my = ++rt;
+  $('#brand').textContent = ORG+' · Timesheet';
+  document.title = ORG+' Timesheet';
+  const app = $('#app');
+  if(!ME){ $('#nav').innerHTML=''; $('#who').innerHTML=''; const h = await vLogin(); if(my===rt) app.innerHTML=h; return; }
+  if(!ME.active){ $('#nav').innerHTML=''; $('#who').innerHTML='<button class="sm" data-act="signout">Sign out</button>'; app.innerHTML='<div class="box empty">Your account is not active. Please contact the NS Spark admin.</div>'; return; }
+  const h = (location.hash||'#/').slice(2).split('/'); const page = h[0]||'dashboard';
+  if(page!=='project') EDIT={};
+  const items=[['dashboard','Dashboard'],['projects',isAdmin()?'Projects':'My projects']]; if(isAdmin()) items.push(['faculty','Faculty']); items.push(['account','Account']);
+  $('#nav').innerHTML = items.map(([k,l])=>`<a href="#/${k==='dashboard'?'':k}" class="${(page===k||(page==='project'&&k==='projects'))?'on':''}">${l}</a>`).join('');
+  $('#who').innerHTML = esc(ME.name||disp(ME.email))+(isAdmin()?' <span class="badge b-ok">Admin</span>':'')+' <button class="sm" data-act="signout">Sign out</button>';
+  app.innerHTML = '<p class="mut">Loading…</p>';
+  let html;
+  try{
+    html = page==='projects'? await vProjects(): page==='project'? await vProject(h[1],h[2]): page==='faculty'&&isAdmin()? await vFaculty(): page==='account'? vAccount(): await vDashboard();
+  }catch(e){ html = `<div class="box"><b>Something went wrong.</b><p class="mut">${esc(e.message)}</p><button data-act="reload">Retry</button></div>`; }
+  if(my!==rt) return;
+  app.innerHTML = html;
+  if(CUR && page==='project' && (h[2]||'timesheet')==='timesheet') refreshTotals();
+}
+window.addEventListener('hashchange',route);
+
+/* ================= views ================= */
+async function vDashboard(){
+  const [projects, stats, daily, unseenRows] = await Promise.all([
+    sb.from('projects').select('*').order('name').then(must),
+    sb.rpc('dashboard_stats').then(must),
+    sb.rpc('daily_hours',{n:14}).then(must),
+    isAdmin()?Promise.resolve([]):sb.from('timesheet_changes').select('project_id').eq('seen',false).then(must)]);
+  const uc={}; unseenRows.forEach(r=>uc[r.project_id]=(uc[r.project_id]||0)+1);
+  const adminEdited=projects.filter(p=>uc[p.id]);
+  const S = Object.fromEntries(stats.map(s=>[s.project_id,s]));
+  const mentors=[...new Set(projects.map(p=>p.mentor).filter(Boolean))].sort();
+  if(vDashboard.m && !mentors.includes(vDashboard.m)) vDashboard.m='';
+  const f=vDashboard.m||'';
+  const ps=projects.filter(p=>!f||p.mentor===f);
+  const sum=(k)=>ps.reduce((a,p)=>a+Number((S[p.id]||{})[k]||0),0);
+  const stale=ps.filter(p=>!(S[p.id]&&Number(S[p.id].week_hours)>0));
+  const per=daily.map(d=>Number(d.hours)), mx=Math.max(1,...per);
+  return `
+  <div class="row"><div><h1>Dashboard</h1><p class="sub">${isAdmin()?'All projects at a glance':'Your allotted projects'}</p></div><span class="sp"></span>
+    ${isAdmin()&&mentors.length?`<select data-act="fmentor"><option value="">All mentors</option>${mentors.map(m=>`<option ${m===f?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+    <button class="noprint" data-act="print">Print / PDF</button><button class="noprint" data-act="csvall">Export CSV</button></div>
+  ${adminEdited.length?`<div class="alert">🛠 <b>Admin edited your timesheet:</b> ${adminEdited.map(p=>`<a href="#/project/${p.id}/changes">${esc(p.name)}</a> (${uc[p.id]} change${uc[p.id]>1?'s':''})`).join(', ')}.</div>`:''}
+  ${stale.length?`<div class="alert"><b>⏰ Timesheet pending this week:</b> no hours logged yet for ${stale.map(p=>`<a href="#/project/${p.id}">${esc(p.name)}</a>`).join(', ')}.</div>`:''}
+  <div class="cards">
+    <div class="card"><div class="n">${ps.length}</div><div class="l">Projects</div></div>
+    <div class="card"><div class="n">${sum('member_count')}</div><div class="l">Team members</div></div>
+    <div class="card"><div class="n">${hrs(sum('week_hours'))}</div><div class="l">Hours this week</div></div>
+    <div class="card"><div class="n">${hrs(sum('month_hours'))}</div><div class="l">Hours this month</div></div>
+    <div class="card"><div class="n">${stale.length}</div><div class="l">Pending this week</div></div>
+  </div>
+  <div class="box"><h2>Projects</h2>
+  ${ps.length?`<table><thead><tr><th>Project</th><th>Mentor</th><th class="num">Team</th><th>Task progress</th><th class="num">This week (h)</th><th class="num">Total (h)</th><th>Timesheet</th></tr></thead><tbody>
+  ${ps.map(p=>{const s=S[p.id]||{},pc=s.task_count?Math.round(100*s.tasks_done/s.task_count):0;return `<tr class="link" data-go="#/project/${p.id}"><td><b>${esc(p.name)}</b><div class="mut">${esc(p.dept)}</div></td><td>${esc(p.mentor)}</td><td class="num">${s.member_count||0}</td>
+   <td><div class="prog"><i style="width:${pc}%"></i></div><span class="mut">${s.tasks_done||0}/${s.task_count||0} tasks</span></td><td class="num">${hrs(s.week_hours)}</td><td class="num">${hrs(s.total_hours)}</td><td>${freshness(s.last_update_at)}</td></tr>`}).join('')}
+  </tbody></table>`:`<div class="empty">${isAdmin()?'No projects yet.<br><br><button class="p" data-act="newproj">Create the first project</button>':'No projects have been allotted to you yet. Please contact the NS Spark admin.'}</div>`}</div>
+  <div class="box"><h2>Hours logged, last 14 days</h2><div class="chart">${per.map((v,i)=>`<div title="${daily[i].work_date}: ${hrs(v)}h"><span>${v?hrs(v):''}</span><b style="height:${Math.round(v/mx*80)}px"></b><span>${parse(daily[i].work_date).getDate()}</span></div>`).join('')}</div></div>`;
+}
+
+async function vProjects(){
+  const [ps,stats]=await Promise.all([sb.from('projects').select('*').order('name').then(must), sb.rpc('dashboard_stats').then(must)]);
+  const S=Object.fromEntries(stats.map(s=>[s.project_id,s]));
+  return `<div class="row"><div><h1>${isAdmin()?'Projects':'My projects'}</h1><p class="sub">${isAdmin()?'Create projects and allot them to faculty.':'Projects allotted to you.'}</p></div><span class="sp"></span>${isAdmin()?'<button class="p" data-act="newproj">+ New project</button>':''}</div>
+  <div class="box">${ps.length?`<table><thead><tr><th>Project</th><th>Mentor</th><th>Duration</th><th class="num">Team</th><th class="num">Tasks</th><th></th></tr></thead><tbody>
+  ${ps.map(p=>`<tr class="link" data-go="#/project/${p.id}"><td><b>${esc(p.name)}</b><div class="mut">${esc(p.dept)}</div></td><td>${esc(p.mentor)}</td><td>${nice(p.start_date)}${p.end_date?' – '+nice(p.end_date):' onwards'}</td><td class="num">${(S[p.id]||{}).member_count||0}</td><td class="num">${(S[p.id]||{}).task_count||0}</td><td><button class="sm">Open</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No projects to show.</div>'}</div>`;
+}
+
+async function loadProject(id){
+  const p = must(await sb.from('projects').select('*').eq('id',id).maybeSingle());
+  if(!p) return null;
+  const [members,tasks,rows,changes]=await Promise.all([
+    sb.from('project_members').select('*').eq('project_id',id).order('created_at').then(must),
+    sb.from('project_tasks').select('*').eq('project_id',id).order('created_at').then(must),
+    sb.from('timesheet_rows').select('*').eq('project_id',id).order('created_at').then(must),
+    sb.from('timesheet_changes').select('*').eq('project_id',id).order('changed_at',{ascending:false}).limit(200).then(must)]);
+  return {p,members,tasks,rows,changes,ent:{}};
+}
+async function vProject(id,tab){
+  tab=tab||'timesheet';
+  CUR = await loadProject(id);
+  if(!CUR) return '<div class="box empty">Project not found, or not allotted to you. <a href="#/projects">Back</a></div>';
+  const p=CUR.p, t=(k,l)=>`<a href="#/project/${id}/${k}" class="${tab===k?'on':''}">${l}</a>`;
+  let body;
+  const unseen=CUR.changes.filter(c=>!c.seen).length;
+  if(tab==='changes') body=tChanges(); else if(tab==='team') body=tTeam(); else if(tab==='tasks') body=tTasks(); else if(tab==='summary') body=await tSummary(); else if(tab==='access'&&isAdmin()) body=await tAccess(); else body=await tTimesheet();
+  return `<div class="row"><div><h1>${esc(p.name)}</h1><p class="sub">Mentor: <b>${esc(p.mentor)}</b>${p.dept?' · '+esc(p.dept):''} · ${nice(p.start_date)}${p.end_date?' – '+nice(p.end_date):' onwards'} <span id="fresh">${freshness(p.last_update_at)}</span></p>${p.description?`<p class="mut">${esc(p.description)}</p>`:''}</div>
+    <span class="sp"></span>${isAdmin()?`<button data-act="editproj">Edit</button><button class="d" data-act="delproj">Delete</button>`:''}</div>
+  <div class="tabs">${t('timesheet','Timesheet')}${t('team','Team')}${t('tasks','Tasks')}${t('summary','Summary')}${t('changes','Admin changes'+(unseen?' ('+unseen+' new)':''))}${isAdmin()?t('access','Access (faculty)'):''}</div>${body}`;
+}
+
+async function tTimesheet(){
+  const {p,members,tasks,rows,changes}=CUR, d0=fmt(wk), d6=fmt(addDays(wk,6));
+  const ent=must(await sb.from('timesheet_entries').select('row_id,work_date,hours').eq('project_id',p.id).gte('work_date',d0).lte('work_date',d6));
+  CUR.ent={}; ent.forEach(e=>CUR.ent[e.row_id+'|'+e.work_date]=Number(e.hours));
+  const days=[...Array(7)].map((_,i)=>fmt(addDays(wk,i)));
+  const ro = isAdmin() && !EDIT[p.id];
+  const unseen = changes.filter(c=>!c.seen);
+  const chg={}; unseen.forEach(c=>{ const k=c.member_name+'|'+c.task_label+'|'+c.work_date; if(!chg[k]) chg[k]=c; });   // newest first
+  const cell=(r,d,i)=>{ const m=members.find(x=>x.id===r.member_id),tk=tasks.find(x=>x.id===r.task_id);
+    const c=chg[(m?m.name:'')+'|'+(tk?tk.code+' – '+tk.title:'General')+'|'+d];
+    const title=c?`Changed by ${c.changed_by_name||'Admin'} on ${new Date(c.changed_at).toLocaleString('en-IN')}: ${c.old_hours==null?'(blank)':hrs(c.old_hours)} → ${c.new_hours==null?'(cleared)':hrs(c.new_hours)}`:'';
+    return `<td class="${i>4?'we':''} ${c?'adm':''}"><input type="number" min="0" max="24" step="0.25" data-cell="${r.id}|${d}" value="${CUR.ent[r.id+'|'+d]??''}" ${ro?'disabled':''} ${c?`title="${esc(title)}"`:''}></td>`; };
+  const banner = isAdmin()
+    ? (ro ? `<div class="alert info noprint">👁 Read-only view of the HoD's timesheet. <button class="sm" data-act="editon">Edit timesheet</button> <span class="mut">Any change you make is logged and shown to the HoD as “edited by admin”.</span></div>`
+          : `<div class="alert noprint">✏️ <b>Edit mode.</b> Your changes are recorded and the HoD will see them as edited by admin. <button class="sm" data-act="editoff">Done editing</button></div>`)
+    : (unseen.length ? `<div class="alert noprint">🛠 <b>Admin edited this timesheet</b> (${unseen.length} change${unseen.length>1?'s':''}, highlighted in orange). <a href="#/project/${p.id}/changes">View details</a> <button class="sm" data-act="markseen">Mark as seen</button></div>` : '');
+  const opt=(arr,f)=>arr.map(f).join('');
+  return banner+`<div class="row noprint"><button data-act="wkprev">◀</button><b>${short(wk)} – ${short(addDays(wk,6))} ${addDays(wk,6).getFullYear()}</b><button data-act="wknext">▶</button><button data-act="wktoday">This week</button>
+   <span class="sp"></span><span class="mut">Enter hours per day. Saves automatically.</span></div>
+  <div class="box ts" style="margin-top:12px">
+  ${rows.length?`<table><thead><tr><th>Member</th><th>Task</th>${days.map((d,i)=>`<th class="num ${i>4?'we':''}">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}<br>${parse(d).getDate()}/${parse(d).getMonth()+1}</th>`).join('')}<th class="num">Total</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>{const m=members.find(x=>x.id===r.member_id),tk=tasks.find(x=>x.id===r.task_id);return `<tr><td><b>${esc(m?m.name:'?')}</b><div class="mut">${esc(m?[m.role,m.grp].filter(Boolean).join(' · '):'')}</div></td><td>${tk?`<b>${esc(tk.code)}</b> ${esc(tk.title)}`:'<span class="mut">General</span>'}</td>${days.map((d,i)=>cell(r,d,i)).join('')}<td class="num" id="rt-${r.id}"></td><td>${ro?'':`<button class="sm d noprint" data-act="delrow" data-id="${r.id}" title="Remove row">✕</button>`}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td colspan="2">Day total</td>${days.map((d,i)=>`<td class="num" id="dt-${i}"></td>`).join('')}<td class="num" id="gt"></td><td></td></tr></tfoot></table>`
+  :'<div class="empty">No timesheet rows yet. Add a team member and task below.</div>'}</div>
+  ${ro?'':`<div class="box noprint"><h2>Add timesheet row</h2>
+  ${members.length?`<div class="row"><div><label>Member</label><select id="nr-m">${opt(members,m=>`<option value="${m.id}">${esc(m.name)}${m.role?' ('+esc(m.role)+')':''}</option>`)}</select></div>
+   <div><label>Task</label><select id="nr-t"><option value="">General / no task</option>${opt(tasks,t=>`<option value="${t.id}">${esc(t.code)} – ${esc(t.title)}</option>`)}</select></div>
+   <div style="align-self:end"><button class="p" data-act="addrow">Add row</button></div>
+   <div style="align-self:end"><button data-act="allrows">Add all members × tasks…</button></div></div>`
+   :'<span class="mut">First add team members in the <a href="#/project/'+p.id+'/team">Team</a> tab.</span>'}</div>`}`;
+}
+function refreshTotals(){
+  if(!CUR) return;
+  const days=[...Array(7)].map((_,i)=>fmt(addDays(wk,i)));
+  let gt=0; const dt=Array(7).fill(0);
+  CUR.rows.forEach(r=>{let s=0;days.forEach((d,i)=>{const v=CUR.ent[r.id+'|'+d]||0;s+=v;dt[i]+=v});gt+=s;const el=$('#rt-'+r.id);if(el)el.textContent=s?hrs(s):''});
+  dt.forEach((v,i)=>{const el=$('#dt-'+i);if(el)el.textContent=v?hrs(v):''});
+  const g=$('#gt'); if(g) g.textContent=gt?hrs(gt):'';
+}
+
+function tChanges(){
+  const ch=CUR.changes, unseen=ch.filter(c=>!c.seen).length;
+  return `<div class="box"><div class="row"><h2>Changes made by admin</h2><span class="sp"></span>${!isAdmin()&&unseen?'<button class="p" data-act="markseen">Mark all as seen</button>':''}</div>
+  <p class="mut">${isAdmin()?'Every edit you make to this timesheet appears here and is shown to the project’s HoD.':'Whenever the admin corrects hours in your timesheet, it is listed here.'}</p>
+  ${ch.length?`<table><thead><tr><th>When</th><th>By</th><th>Member</th><th>Task</th><th>Date</th><th class="num">Was</th><th class="num">Now</th><th></th></tr></thead><tbody>
+  ${ch.map(c=>`<tr><td>${esc(new Date(c.changed_at).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(c.changed_by_name||'Admin')}</td><td>${esc(c.member_name)}</td><td>${esc(c.task_label)}</td><td>${nice(c.work_date)}</td><td class="num">${c.old_hours==null?'—':hrs(c.old_hours)}</td><td class="num">${c.new_hours==null?'<span class="mut">cleared</span>':hrs(c.new_hours)}</td><td>${c.seen?'<span class="badge b-n">Seen</span>':'<span class="badge b-warn">New</span>'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No admin changes.</div>'}</div>`;
+}
+function tTeam(){
+  const {p,members}=CUR;
+  return `<div class="box"><div class="row"><h2>Team (${members.length})</h2><span class="sp"></span><button data-act="bulkmem">Bulk add</button></div>
+  ${members.length?`<table><thead><tr><th>Name</th><th>Role</th><th>Team / Tower</th><th></th></tr></thead><tbody>
+  ${members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.role)}</td><td>${esc(m.grp)}</td><td><button class="sm d" data-act="delmem" data-id="${m.id}">Remove</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No team members yet.</div>'}
+  <form data-form="addmem" class="f" style="margin-top:14px;grid-template-columns:2fr 1fr 1fr auto;align-items:end">
+   <div><label>Name</label><input name="name" required placeholder="Full name"></div>
+   <div><label>Role</label><input name="role" list="roles" placeholder="e.g. SME"><datalist id="roles">${ROLE_HINTS.map(r=>`<option>${r}</option>`).join('')}</datalist></div>
+   <div><label>Team / Tower (optional)</label><input name="grp" placeholder="e.g. Fabrication"></div>
+   <button class="p">Add</button></form></div>`;
+}
+function tTasks(){
+  const {tasks}=CUR;
+  return `<div class="box"><div class="row"><h2>Tasks (${tasks.length})</h2><span class="sp"></span><button data-act="bulktask">Bulk add</button></div>
+  ${tasks.length?`<table><thead><tr><th>ID</th><th>Task</th><th>Status</th><th></th></tr></thead><tbody>
+  ${tasks.map(t=>`<tr><td><b>${esc(t.code)}</b></td><td>${esc(t.title)}</td><td><select data-tstatus="${t.id}">${STATUSES.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="sm d" data-act="deltask" data-id="${t.id}">Remove</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No tasks yet.</div>'}
+  <form data-form="addtask" class="f" style="margin-top:14px;grid-template-columns:1fr 4fr auto;align-items:end">
+   <div><label>Task ID</label><input name="code" required placeholder="T1"></div>
+   <div><label>Task description</label><input name="title" required></div><button class="p">Add</button></form></div>`;
+}
+async function tSummary(){
+  const s=must(await sb.rpc('project_summary',{pid:CUR.p.id}));
+  const total=s.by_member.reduce((a,x)=>a+Number(x.total),0), week=s.by_member.reduce((a,x)=>a+Number(x.week||0),0);
+  const done=CUR.tasks.filter(t=>t.status==='Done').length;
+  const tbl=(a,l)=>a.length?`<table><thead><tr><th>${l}</th><th class="num">This week (h)</th><th class="num">Total (h)</th></tr></thead><tbody>${a.map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${hrs(x.week)}</td><td class="num">${hrs(x.total)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No hours logged yet.</div>';
+  return `<div class="row noprint"><span class="sp"></span><button data-act="print">Print / PDF</button><button data-act="csvproj">Export CSV</button></div>
+  <div class="cards"><div class="card"><div class="n">${hrs(total)}</div><div class="l">Total hours</div></div><div class="card"><div class="n">${hrs(week)}</div><div class="l">This week</div></div><div class="card"><div class="n">${done}/${CUR.tasks.length}</div><div class="l">Tasks done</div></div></div>
+  <div class="box"><h2>Hours by member</h2>${tbl(s.by_member,'Member')}</div><div class="box"><h2>Hours by task</h2>${tbl(s.by_task,'Task')}</div>`;
+}
+async function tAccess(){
+  const [users,acc]=await Promise.all([
+    sb.from('profiles').select('id,name,email,department,role,active').eq('role','faculty').eq('active',true).order('name').then(must),
+    sb.from('project_access').select('user_id').eq('project_id',CUR.p.id).then(must)]);
+  const has=new Set(acc.map(a=>a.user_id));
+  return `<div class="box"><h2>Faculty allotted to this project</h2><p class="mut">Tick a faculty to allot this project. They will see it (and only allotted projects) after signing in. Add new faculty accounts under the <a href="#/faculty">Faculty</a> page.</p>
+  ${users.length?`<table><thead><tr><th>Allotted</th><th>Name</th><th>Username</th><th>Department</th></tr></thead><tbody>${users.map(u=>`<tr><td><input type="checkbox" data-access="${u.id}" ${has.has(u.id)?'checked':''}></td><td>${esc(u.name)}</td><td>${esc(disp(u.email))}</td><td>${esc(u.department)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No faculty accounts yet. Create them in the Faculty page.</div>'}</div>`;
+}
+
+async function vFaculty(){
+  const [users,acc]=await Promise.all([sb.from('profiles').select('*').order('name').then(must), sb.from('project_access').select('user_id').then(must)]);
+  const cnt={}; acc.forEach(a=>cnt[a.user_id]=(cnt[a.user_id]||0)+1);
+  return `<div class="row"><div><h1>Faculty</h1><p class="sub">Create logins for HoDs and faculty. Allot projects from each project’s “Access” tab.</p></div><span class="sp"></span><button class="p" data-act="newuser">+ Add faculty</button></div>
+  <div class="box">${users.length?`<table><thead><tr><th>Name</th><th>Username</th><th>Department</th><th>Role</th><th class="num">Projects</th><th>Status</th><th></th></tr></thead><tbody>
+  ${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(disp(u.email))}</td><td>${esc(u.department)}</td><td>${u.role==='admin'?'<span class="badge b-ok">Admin</span>':'Faculty'}</td><td class="num">${u.role==='admin'?'All':(cnt[u.id]||0)}</td><td>${u.active?'<span class="badge b-ok">Active</span>':'<span class="badge b-bad">Inactive</span>'}</td>
+   <td>${u.id===ME.id?'<span class="mut">you</span>':`<button class="sm" data-act="resetpw" data-id="${u.id}" data-name="${esc(disp(u.email))}">Reset password</button> <button class="sm" data-act="toggleuser" data-id="${u.id}" data-active="${u.active}">${u.active?'Deactivate':'Activate'}</button> <button class="sm" data-act="togglerole" data-id="${u.id}" data-role="${u.role}">${u.role==='admin'?'Make faculty':'Make admin'}</button> <button class="sm d" data-act="deluser" data-id="${u.id}">Delete</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No users.</div>'}</div>`;
+}
+function vAccount(){
+  return `<h1>Account</h1><p class="sub">${esc(ME.name||'')} · ${esc(disp(ME.email))}</p>
+  <div class="box"><h2>Change password</h2><form data-form="pw" class="f"><div><label>New password (min 8 characters)</label><input type="password" name="password" minlength="8" required></div><div style="align-self:end"><button class="p">Update password</button></div></form></div>`;
+}
+
+/* ================= dialogs ================= */
+function dlg(html){ const d=$('#dlg'); d.innerHTML=html; if(!d.open) d.showModal(); }
+function closeDlg(){ $('#dlg').close(); }
+function ask(msg,fn){ dlg(`<p>${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button data-act="close">Cancel</button><button class="p" id="yes">Confirm</button></div>`); $('#yes').onclick=async()=>{closeDlg(); await run(fn)}; }
+async function run(fn){ try{ await fn(); }catch(e){ toast(e.message||'Failed'); route(); } }
+async function projForm(p){
+  p=p||{name:'',mentor:'',dept:'',start_date:todayStr(),end_date:'',description:''};
+  let names=[]; try{ names=(await sb.from('profiles').select('name').eq('role','faculty').eq('active',true).then(must)).map(x=>x.name).filter(Boolean); }catch(e){}
+  dlg(`<h2>${p.id?'Edit':'New'} project</h2><form data-form="proj" data-id="${p.id||''}" class="f">
+   <div class="w"><label>Project name *</label><input name="name" required value="${esc(p.name)}"></div>
+   <div><label>Project mentor *</label><input name="mentor" list="mn" required value="${esc(p.mentor)}"><datalist id="mn">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</datalist></div>
+   <div><label>Department</label><input name="dept" value="${esc(p.dept)}"></div>
+   <div><label>Start date</label><input type="date" name="start_date" value="${p.start_date||''}"></div>
+   <div><label>End date</label><input type="date" name="end_date" value="${p.end_date||''}"></div>
+   <div class="w"><label>Description</label><textarea name="description" rows="3">${esc(p.description)}</textarea></div>
+   <div class="w row" style="justify-content:flex-end"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+}
+
+/* ================= events ================= */
+document.addEventListener('click',async e=>{
+  const go=e.target.closest('[data-go]'); if(go){ location.hash=go.dataset.go; return; }
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, id=b.dataset.id, P=CUR&&CUR.p;
+  switch(a){
+    case 'close': closeDlg(); break;
+    case 'print': window.print(); break;
+    case 'reload': route(); break;
+    case 'signout': await sb.auth.signOut(); ME=null; location.hash='#/'; route(); break;
+    case 'newproj': projForm(); break;
+    case 'editproj': projForm(P); break;
+    case 'delproj': ask('Delete this project and ALL its timesheet data?',async()=>{ must(await sb.from('projects').delete().eq('id',P.id)); location.hash='#/projects'; route(); }); break;
+    case 'wkprev': wk=addDays(wk,-7); route(); break;
+    case 'wknext': wk=addDays(wk,7); route(); break;
+    case 'wktoday': wk=monday(new Date()); route(); break;
+    case 'editon': EDIT[P.id]=true; route(); break;
+    case 'editoff': delete EDIT[P.id]; route(); break;
+    case 'markseen': await run(async()=>{ must(await sb.from('timesheet_changes').update({seen:true}).eq('project_id',P.id).eq('seen',false)); route(); }); break;
+    case 'addrow': await run(async()=>{ const m=$('#nr-m').value,t=$('#nr-t').value||null;
+      if(CUR.rows.some(r=>r.member_id===m&&(r.task_id||null)===t)) return toast('That row already exists');
+      must(await sb.from('timesheet_rows').insert({project_id:P.id,member_id:m,task_id:t})); route(); }); break;
+    case 'allrows': ask('Add a row for every member × task that does not exist yet? (Can be many rows)',async()=>{
+      const add=[]; CUR.members.forEach(m=>CUR.tasks.forEach(t=>{ if(!CUR.rows.some(r=>r.member_id===m.id&&r.task_id===t.id)) add.push({project_id:P.id,member_id:m.id,task_id:t.id}); }));
+      if(add.length) must(await sb.from('timesheet_rows').insert(add)); route(); }); break;
+    case 'delrow': ask('Remove this row and its logged hours?',async()=>{ must(await sb.from('timesheet_rows').delete().eq('id',id)); route(); }); break;
+    case 'delmem': ask('Remove this member and their logged hours?',async()=>{ must(await sb.from('project_members').delete().eq('id',id)); route(); }); break;
+    case 'deltask': ask('Remove this task and its logged hours?',async()=>{ must(await sb.from('project_tasks').delete().eq('id',id)); route(); }); break;
+    case 'bulkmem': dlg(`<h2>Bulk add members</h2><p class="mut">One per line: <code>Name | Role | Team</code> (role and team optional)</p><form data-form="bulkmem"><textarea name="t" rows="9" style="width:100%" placeholder="Dr. A. Kumar | Tower Lead | Fabrication&#10;B. Ravi | Student Intern | Fabrication"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" data-act="close">Cancel</button><button class="p">Add</button></div></form>`); break;
+    case 'bulktask': dlg(`<h2>Bulk add tasks</h2><p class="mut">One per line: <code>ID | Description</code></p><form data-form="bulktask"><textarea name="t" rows="9" style="width:100%" placeholder="T1 | Requirements document&#10;T2 | Design"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" data-act="close">Cancel</button><button class="p">Add</button></div></form>`); break;
+    case 'csvproj': await run(()=>csv(P.name,[P.id])); break;
+    case 'csvall': await run(async()=>{ const ps=must(await sb.from('projects').select('id')); await csv('all-projects',ps.map(x=>x.id)); }); break;
+    case 'newuser': dlg(`<h2>Add faculty login</h2><form data-form="newuser" class="f">
+      <div class="w"><label>Name *</label><input name="name" required placeholder="e.g. HOD-CSE or Dr. A. Kumar"></div><div><label>Username *</label><input name="email" required autocapitalize="none" placeholder="e.g. HOD-CSE"></div>
+      <div><label>Department</label><input name="department" placeholder="e.g. CSE"></div>
+      <div class="w"><label>Temporary password (min 8 characters)</label><div class="row"><input name="password" id="np" minlength="8" required value="${genPw()}" style="flex:1"><button type="button" data-act="genpw">Generate</button></div></div>
+      <div class="w row" style="justify-content:flex-end"><button type="button" data-act="close">Cancel</button><button class="p">Create account</button></div></form>`); break;
+    case 'genpw': $('#np').value=genPw(); break;
+    case 'resetpw': dlg(`<h2>Reset password</h2><p class="mut">${esc(b.dataset.name)}</p><form data-form="resetpw" data-id="${id}" class="f"><div class="w"><label>New password (min 8 characters)</label><div class="row"><input name="password" id="np" minlength="8" required value="${genPw()}" style="flex:1"><button type="button" data-act="genpw">Generate</button></div></div><div class="w row" style="justify-content:flex-end"><button type="button" data-act="close">Cancel</button><button class="p">Reset</button></div></form>`); break;
+    case 'toggleuser': await run(async()=>{ must(await sb.from('profiles').update({active:b.dataset.active!=='true'}).eq('id',id)); route(); }); break;
+    case 'togglerole': ask(b.dataset.role==='admin'?'Change this user to Faculty?':'Make this user an Admin? Admins can see and manage everything.',async()=>{ must(await sb.from('profiles').update({role:b.dataset.role==='admin'?'faculty':'admin'}).eq('id',id)); route(); }); break;
+    case 'deluser': ask('Delete this user permanently? Their project access is removed; logged hours stay.',async()=>{ await admin({action:'delete_user',user_id:id}); route(); }); break;
+  }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.act==='fmentor'){ vDashboard.m=t.value; route(); return; }
+  if(t.dataset.cell){
+    const [rid,date]=t.dataset.cell.split('|'); const key=t.dataset.cell;
+    let v=parseFloat(t.value); const clear=isNaN(v)||v<=0; if(!clear) v=Math.min(24,Math.round(v*100)/100);
+    t.classList.remove('err');
+    try{
+      if(clear){ must(await sb.from('timesheet_entries').delete().eq('row_id',rid).eq('work_date',date)); delete CUR.ent[key]; t.value=''; }
+      else { must(await sb.from('timesheet_entries').upsert({row_id:rid,project_id:CUR.p.id,work_date:date,hours:v},{onConflict:'row_id,work_date'})); CUR.ent[key]=v; t.value=v; }
+      refreshTotals(); if(isAdmin()) toast('Saved. Logged as an admin edit; the HoD will be notified.'); else { const fr=$('#fresh'); if(fr) fr.innerHTML=freshness(new Date().toISOString()); }
+    }catch(err){ t.classList.add('err'); toast('Not saved: '+err.message); }
+    return;
+  }
+  if(t.dataset.tstatus){ await run(async()=>{ must(await sb.from('project_tasks').update({status:t.value}).eq('id',t.dataset.tstatus)); toast('Status updated'); }); return; }
+  if(t.dataset.access){ await run(async()=>{ if(t.checked) must(await sb.from('project_access').insert({project_id:CUR.p.id,user_id:t.dataset.access})); else must(await sb.from('project_access').delete().eq('project_id',CUR.p.id).eq('user_id',t.dataset.access)); toast(t.checked?'Project allotted':'Access removed'); }); }
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('[data-form]'); if(!f) return; e.preventDefault();
+  const fd=Object.fromEntries(new FormData(f)), kind=f.dataset.form, id=f.dataset.id, P=CUR&&CUR.p;
+  const btn=f.querySelector('button.p'); if(btn) btn.disabled=true;
+  try{
+    if(kind==='setup'){ await admin({action:'bootstrap',email:fd.email.trim(),password:fd.password,name:fd.name.trim()}); HAS_ADMIN=true;
+      must(await sb.auth.signInWithPassword({email:fd.email.trim(),password:fd.password})); await boot(); }
+    else if(kind==='login'){ must(await sb.auth.signInWithPassword({email:toEmail(fd.email),password:fd.password})); await boot(); }
+    else if(kind==='pw'){ must(await sb.auth.updateUser({password:fd.password})); f.reset(); toast('Password updated'); }
+    else if(kind==='proj'){
+      if(fd.start_date&&fd.end_date&&fd.end_date<fd.start_date) throw new Error('End date is before start date');
+      const row={name:fd.name.trim(),mentor:fd.mentor.trim(),dept:fd.dept.trim(),start_date:fd.start_date||null,end_date:fd.end_date||null,description:fd.description.trim()};
+      if(id){ must(await sb.from('projects').update(row).eq('id',id)); closeDlg(); route(); }
+      else { const np=must(await sb.from('projects').insert(row).select().single()); closeDlg(); location.hash='#/project/'+np.id+'/access'; }
+    }
+    else if(kind==='addmem'){ must(await sb.from('project_members').insert({project_id:P.id,name:fd.name.trim(),role:fd.role.trim(),grp:fd.grp.trim()})); route(); }
+    else if(kind==='addtask'){ must(await sb.from('project_tasks').insert({project_id:P.id,code:fd.code.trim(),title:fd.title.trim()})); route(); }
+    else if(kind==='bulkmem'){ const a=[]; fd.t.split('\n').forEach(l=>{const [name,role,grp]=l.split('|').map(s=>s.trim()); if(name) a.push({project_id:P.id,name,role:role||'',grp:grp||''});}); if(a.length) must(await sb.from('project_members').insert(a)); closeDlg(); route(); toast(a.length+' members added'); }
+    else if(kind==='bulktask'){ const a=[]; fd.t.split('\n').forEach(l=>{const [c,...r]=l.split('|'); const title=r.join('|').trim(); if(c&&c.trim()&&title) a.push({project_id:P.id,code:c.trim(),title});}); if(a.length) must(await sb.from('project_tasks').insert(a)); closeDlg(); route(); toast(a.length+' tasks added'); }
+    else if(kind==='newuser'){ const email=toEmail(fd.email); await admin({action:'create_user',email,password:fd.password,name:fd.name.trim(),department:(fd.department||'').trim()});
+      dlg(`<h2>Account created</h2><p>Share these login details with the faculty:</p><p>Username: <b>${esc(disp(email))}</b><br>Password: <b>${esc(fd.password)}</b></p><p class="mut">They can change the password under Account. Next, open a project → Access tab to allot projects.</p><div class="row" style="justify-content:flex-end"><button class="p" data-act="close">Done</button></div>`); route(); }
+    else if(kind==='resetpw'){ await admin({action:'reset_password',user_id:id,password:fd.password}); dlg(`<h2>Password reset</h2><p>New password: <b>${esc(fd.password)}</b></p><div class="row" style="justify-content:flex-end"><button class="p" data-act="close">Done</button></div>`); }
+  }catch(err){ toast(err.message||'Failed'); if(btn) btn.disabled=false; }
+});
+
+/* ================= export ================= */
+function download(name,text,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+async function csv(name,pids){
+  const [ps,ms,ts,rs]=await Promise.all(['projects','project_members','project_tasks','timesheet_rows'].map(t=>fetchAll(()=>sb.from(t).select('*').in(t==='projects'?'id':'project_id',pids).order('id'))));
+  const es=await fetchAll(()=>sb.from('timesheet_entries').select('row_id,project_id,work_date,hours').in('project_id',pids).order('work_date').order('row_id'));
+  const M=Object.fromEntries(ms.map(x=>[x.id,x])),T=Object.fromEntries(ts.map(x=>[x.id,x])),R=Object.fromEntries(rs.map(x=>[x.id,x])),PP=Object.fromEntries(ps.map(x=>[x.id,x]));
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const lines=es.map(e=>{const r=R[e.row_id]||{},m=M[r.member_id]||{},t=T[r.task_id],p=PP[e.project_id]||{};return [e.work_date,p.name,p.mentor,m.grp,m.name,m.role,t?t.code:'',t?t.title:'General',e.hours].map(q).join(',');});
+  const head=['Date','Project','Mentor','Team/Tower','Member','Role','Task ID','Task','Hours'];
+  download('timesheet-'+name.replace(/[^\w]+/g,'-')+'.csv','﻿'+[head.map(q).join(','),...lines].join('\n'),'text/csv');
+}
+
+boot();
+</script>
+</body>
+</html>
